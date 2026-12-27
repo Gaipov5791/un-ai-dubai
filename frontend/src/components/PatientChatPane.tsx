@@ -1,4 +1,5 @@
-import { Mic, Send } from "lucide-react";
+import { Mic, Send, Volume2 } from "lucide-react";
+import { unlockAudio } from "../speech";
 import type { Appointment, ChatMessage, Language } from "../types";
 
 type Props = {
@@ -15,6 +16,7 @@ type Props = {
   onSend: () => void;
   onToggleVoice: () => void;
   onMic: () => void;
+  onSpeak: (text: string, language: Language) => void;
 };
 
 export function PatientChatPane({
@@ -31,6 +33,7 @@ export function PatientChatPane({
   onSend,
   onToggleVoice,
   onMic,
+  onSpeak,
 }: Props) {
   const rtl = language === "ar";
   return (
@@ -83,7 +86,24 @@ export function PatientChatPane({
                 : "bg-slate-100 text-slate-800"
             }`}
           >
-            {message.content}
+            {message.role === "assistant" ? (
+              <div className="flex items-start gap-2">
+                <span className="flex-1">{message.content}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    unlockAudio();
+                    onSpeak(message.content, message.language);
+                  }}
+                  className="mt-0.5 shrink-0 rounded-md p-1 text-slate-500 hover:bg-white hover:text-teal-700"
+                  aria-label="Play reply audio"
+                >
+                  <Volume2 size={16} />
+                </button>
+              </div>
+            ) : (
+              message.content
+            )}
           </div>
         ))}
       </div>

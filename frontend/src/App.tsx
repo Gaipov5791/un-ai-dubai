@@ -8,7 +8,7 @@ import { JudgeScenarioBar } from "./components/JudgeScenarioBar";
 import { PatientChatPane } from "./components/PatientChatPane";
 import { PreVisitBriefCard } from "./components/PreVisitBriefCard";
 import { ScheduleWaitlist } from "./components/ScheduleWaitlist";
-import { speak, speechSupported, startListening } from "./speech";
+import { speak, speechSupported, startListening, unlockAudio } from "./speech";
 import type {
   AgentCard,
   Appointment,
@@ -87,7 +87,9 @@ export default function App() {
         { role: "assistant", content: response.reply, language: response.language },
       ]);
       setTrace(response.trace);
-      if (voiceEnabled) speak(response.reply, response.language);
+      if (voiceEnabled) {
+        speak(response.reply, response.language, (message) => setError(message));
+      }
       await refreshSnapshot();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Agent request failed");
@@ -97,6 +99,7 @@ export default function App() {
   }
 
   async function runScenario(scenario: Scenario) {
+    unlockAudio();
     setBusy(true);
     setError(null);
     try {
@@ -150,6 +153,7 @@ export default function App() {
   }
 
   function onMic() {
+    unlockAudio();
     if (!voiceEnabled || listening) return;
     setListening(true);
     startListening(
@@ -220,9 +224,16 @@ export default function App() {
               speechAvailable={speechAvailable}
               onLanguage={setLanguage}
               onInput={setInput}
-              onSend={() => void sendMessage(input)}
-              onToggleVoice={() => setVoiceEnabled((value) => !value)}
+              onSend={() => {
+                unlockAudio();
+                void sendMessage(input);
+              }}
+              onToggleVoice={() => {
+                unlockAudio();
+                setVoiceEnabled((value) => !value);
+              }}
               onMic={onMic}
+              onSpeak={(text, lang) => speak(text, lang)}
             />
             <div className="space-y-4">
               <ExecutionTracePane trace={trace} />

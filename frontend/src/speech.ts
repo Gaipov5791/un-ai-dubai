@@ -6,6 +6,10 @@ const SPEECH_LANG: Record<Language, string> = {
   ru: "ru-RU",
 };
 
+const SILENT_WAV =
+  "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+const PLAYBACK_BLOCKED_MESSAGE = "Click the speaker icon on the reply to play audio";
+
 type RecognitionLike = {
   lang: string;
   interimResults: boolean;
@@ -17,7 +21,7 @@ type RecognitionLike = {
   onend: (() => void) | null;
 };
 
-let currentAudio: HTMLAudioElement | null = null;
+const sharedAudio = new Audio();
 let currentObjectUrl: string | null = null;
 let speakGeneration = 0;
 
@@ -55,17 +59,26 @@ export function startListening(
   return () => recognition.stop();
 }
 
-function stopPlayback(): void {
-  if (currentAudio) {
-    currentAudio.pause();
-    currentAudio.removeAttribute("src");
-    currentAudio.load();
-    currentAudio = null;
+export function unlockAudio(): void {
+  try {
+    sharedAudio.src = SILENT_WAV;
+    void sharedAudio.play().catch(() => undefined);
+    sharedAudio.pause();
+    sharedAudio.currentTime = 0;
+  } catch {
+    // Unlocking is best-effort and must never block the click handler.
   }
+}
+
+function stopPlayback(): void {
+  sharedAudio.pause();
+  sharedAudio.onended = null;
+  sharedAudio.onerror = null;
   if (currentObjectUrl) {
     URL.revokeObjectURL(currentObjectUrl);
     currentObjectUrl = null;
   }
+  sharedAudio.removeAttribute("src");
   if (window.speechSynthesis) {
     window.speechSynthesis.cancel();
   }
@@ -91,40 +104,45 @@ function fallbackSpeak(text: string, language: Language): void {
   window.speechSynthesis.speak(utterance);
 }
 
-export function speak(text: string, language: Language): void {
+export function speak(text: string, language: Language, onError?: (message: string) => void): void {
   const generation = ++speakGeneration;
   stopPlayback();
   void (async () => {
+    let response: Response;
     try {
-      const response = await fetch("/api/tts", {
+      response = await fetch("/api/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text, language }),
       });
+    } catch {
       if (generation !== speakGeneration) return;
-      if (!response.ok) throw new Error(`TTS failed: ${response.status}`);
+      fallbackSpeak(text, language);
+      return;
+    }
+    if (generation !== speakGeneration) return;
+    if (!response.ok) {
+      fallbackSpeak(text, language);
+      return;
+    }
+    try {
       const blob = await response.blob();
       if (generation !== speakGeneration) return;
       const url = URL.createObjectURL(blob);
       currentObjectUrl = url;
-      const audio = new Audio(url);
-      currentAudio = audio;
+      sharedAudio.src = url;
       const cleanup = () => {
         if (currentObjectUrl === url) {
           URL.revokeObjectURL(url);
           currentObjectUrl = null;
         }
-        if (currentAudio === audio) currentAudio = null;
       };
-      audio.onended = cleanup;
-      audio.onerror = () => {
-        cleanup();
-        if (generation === speakGeneration) fallbackSpeak(text, language);
-      };
-      await audio.play();
+      sharedAudio.onended = cleanup;
+      sharedAudio.onerror = cleanup;
+      await sharedAudio.play();
     } catch {
       if (generation !== speakGeneration) return;
-      fallbackSpeak(text, language);
+      onError?.(PLAYBACK_BLOCKED_MESSAGE);
     }
   })();
 }
