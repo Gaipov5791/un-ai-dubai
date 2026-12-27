@@ -2,9 +2,10 @@ import type { RunTrace } from "../types";
 
 type Props = {
   trace: RunTrace | null;
+  busy: boolean;
 };
 
-export function ExecutionTracePane({ trace }: Props) {
+export function ExecutionTracePane({ trace, busy }: Props) {
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="mb-3 flex items-center justify-between">
@@ -13,7 +14,12 @@ export function ExecutionTracePane({ trace }: Props) {
           <span className="text-xs text-slate-500">{trace.model_name}</span>
         )}
       </div>
-      {!trace && <p className="text-sm text-slate-500">Trace appears after the first agent run.</p>}
+      {busy && (
+        <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900" role="status">
+          Agent is working…
+        </p>
+      )}
+      {!trace && !busy && <p className="text-sm text-slate-500">Trace appears after the first agent run.</p>}
       {trace && (
         <>
           <ol className="space-y-2">

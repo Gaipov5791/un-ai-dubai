@@ -125,6 +125,15 @@ export function EvalAgentCardTab({ results, card }: Props) {
           ))}
         </ol>
       </section>
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-2">
+        <h3 className="font-semibold text-slate-900">Known limitations</h3>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">
+          <li>Simulated clinic data only.</li>
+          <li>No real EMR or WhatsApp integration yet.</li>
+          <li>Voice input depends on browser support.</li>
+          <li>The agent does not give medical advice.</li>
+        </ul>
+      </section>
     </div>
   );
 }

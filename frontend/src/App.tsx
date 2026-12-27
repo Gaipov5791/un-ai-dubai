@@ -174,14 +174,34 @@ export default function App() {
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-teal-800">
-              UN-AI · Best Business AI Agent
+            <h1 className="text-3xl font-semibold tracking-tight">UN-AI</h1>
+            <p className="mt-1 text-lg text-slate-800">
+              Multilingual AI agent for outpatient clinics in Dubai
             </p>
-            <h1 className="text-2xl font-semibold">Al Noor Medical Center, Dubai Healthcare City</h1>
-            <p className="text-sm text-slate-600">
-              Multilingual outpatient coordinator with human oversight. Simulated sample data only.
+            <p className="mt-2 max-w-4xl text-sm text-slate-600">
+              UN-AI confirms, reschedules and cancels appointments in English, Arabic and Russian,
+              recovers cancelled slots from the waitlist with staff approval, and prepares an English
+              pre-visit brief for the doctor.
             </p>
+            <p className="mt-2 text-xs text-slate-500">Al Noor Medical Center, Dubai Healthcare City</p>
           </div>
+          <details open className="rounded-xl border border-teal-100 bg-teal-50/60 px-4 py-3">
+            <summary className="cursor-pointer text-sm font-semibold text-teal-900">
+              How to test this demo
+            </summary>
+            <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-slate-700">
+              <li>Click any scenario below to send a sample patient message.</li>
+              <li>Watch the agent's reply on the left and its decisions and tool calls on the right.</li>
+              <li>
+                Open "Clinic Schedule & Human Oversight" to approve a waitlist offer or take over an
+                escalation.
+              </li>
+            </ol>
+            <p className="mt-2 text-sm text-slate-600">
+              You can also type or speak your own message as the patient. Choose the patient language
+              first.
+            </p>
+          </details>
           <JudgeScenarioBar
             scenarios={scenarios}
             busy={busy}
@@ -236,7 +256,7 @@ export default function App() {
               onSpeak={(text, lang) => speak(text, lang)}
             />
             <div className="space-y-4">
-              <ExecutionTracePane trace={trace} />
+              <ExecutionTracePane trace={trace} busy={busy} />
               <PreVisitBriefCard
                 brief={trace?.pre_visit_brief ?? appointment?.pre_visit_brief ?? null}
                 alert={trace?.oversight_item ?? null}

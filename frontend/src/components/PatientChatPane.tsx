@@ -106,6 +106,11 @@ export function PatientChatPane({
             )}
           </div>
         ))}
+        {busy && (
+          <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900" role="status">
+            Agent is working…
+          </p>
+        )}
       </div>
       <div className="border-t border-slate-100 p-3">
         <div className="mb-2 flex items-center justify-between text-xs text-slate-500">
