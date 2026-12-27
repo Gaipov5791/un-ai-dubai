@@ -36,7 +36,7 @@ export function PatientChatPane({
   return (
     <section className="flex h-full min-h-[520px] flex-col rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="border-b border-slate-100 p-4">
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <p className="text-xs uppercase tracking-wide text-slate-500">Active appointment</p>
             <h2 className="text-lg font-semibold text-slate-900">
@@ -49,19 +49,22 @@ export function PatientChatPane({
               </p>
             )}
           </div>
-          <div className="flex gap-1">
-            {(["en", "ar", "ru"] as Language[]).map((item) => (
-              <button
-                key={item}
-                type="button"
-                onClick={() => onLanguage(item)}
-                className={`rounded-md px-2 py-1 text-xs font-semibold uppercase ${
-                  language === item ? "bg-teal-700 text-white" : "bg-slate-100 text-slate-600"
-                }`}
-              >
-                {item}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium text-slate-500">Patient language:</span>
+            <div className="flex gap-1">
+              {(["en", "ar", "ru"] as Language[]).map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => onLanguage(item)}
+                  className={`rounded-md px-2 py-1 text-xs font-semibold uppercase ${
+                    language === item ? "bg-teal-700 text-white" : "bg-slate-100 text-slate-600"
+                  }`}
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -87,13 +90,8 @@ export function PatientChatPane({
       <div className="border-t border-slate-100 p-3">
         <div className="mb-2 flex items-center justify-between text-xs text-slate-500">
           <label className="inline-flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={voiceEnabled}
-              onChange={onToggleVoice}
-              disabled={!speechAvailable}
-            />
-            Voice / TTS {speechAvailable ? "" : "(text fallback only)"}
+            <input type="checkbox" checked={voiceEnabled} onChange={onToggleVoice} />
+            Voice / TTS
           </label>
           {listening && <span>Listening…</span>}
         </div>

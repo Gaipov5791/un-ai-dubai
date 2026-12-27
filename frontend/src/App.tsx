@@ -97,10 +97,21 @@ export default function App() {
   }
 
   async function runScenario(scenario: Scenario) {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.reset();
+      setMessages([]);
+      setTrace(null);
+      setInput("");
+      await refreshSnapshot();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Reset failed");
+      setBusy(false);
+      return;
+    }
     setAppointmentId(scenario.appointment_id);
     setLanguage(scenario.language);
-    setMessages([]);
-    setTrace(null);
     setTab("workspace");
     await sendMessage(scenario.message, scenario.appointment_id, scenario.language);
   }

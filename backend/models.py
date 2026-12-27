@@ -16,6 +16,11 @@ class AgentChatRequest(BaseModel):
     language: Language | None = None
 
 
+class TtsRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=4000)
+    language: Language
+
+
 class TraceStep(BaseModel):
     step_type: str
     label: str

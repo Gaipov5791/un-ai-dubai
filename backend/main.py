@@ -5,16 +5,19 @@ from typing import Any
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 import json
+
+import aiohttp
+import edge_tts
 
 from backend.agent import run_agent
 from backend.agent_card import build_agent_card
 from backend.config import CLINIC_NAME, DISCLOSURE_BANNER, MODEL_NAME
 from backend.database import clinic_snapshot, execute, fetch_one, init_db, public_appointment, reset_demo_data, utc_now
-from backend.models import AgentChatRequest, AgentChatResponse, OversightActionResponse
+from backend.models import AgentChatRequest, AgentChatResponse, OversightActionResponse, TtsRequest
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIST = ROOT_DIR / "frontend" / "dist"
@@ -33,6 +36,37 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+TTS_VOICES = {
+    "ar": "ar-AE-FatimaNeural",
+    "ru": "ru-RU-SvetlanaNeural",
+    "en": "en-US-AriaNeural",
+}
+TTS_MAX_CHARS = 1500
+_TTS_MARKDOWN_CHARS = str.maketrans("", "", "*#`")
+
+
+def _prepare_tts_text(text: str) -> str:
+    cleaned = text.translate(_TTS_MARKDOWN_CHARS).strip()
+    return cleaned[:TTS_MAX_CHARS]
+
+
+async def _synthesize_mp3(text: str, voice: str) -> bytes:
+    # aiodns/c-ares often fails DNS on Windows even when the OS resolver works.
+    connector = aiohttp.TCPConnector(resolver=aiohttp.ThreadedResolver())
+    try:
+        communicate = edge_tts.Communicate(text, voice, connector=connector)
+        chunks: list[bytes] = []
+        async for chunk in communicate.stream():
+            if chunk["type"] == "audio":
+                chunks.append(chunk["data"])
+        audio = b"".join(chunks)
+        if not audio:
+            raise RuntimeError("TTS produced empty audio")
+        return audio
+    finally:
+        await connector.close()
+
 
 SCENARIOS = [
     {
@@ -98,6 +132,19 @@ def demo_reset() -> dict[str, Any]:
 @app.get("/api/demo/scenarios")
 def demo_scenarios() -> dict[str, Any]:
     return {"scenarios": SCENARIOS}
+
+
+@app.post("/api/tts")
+async def synthesize_speech(payload: TtsRequest) -> Response:
+    text = _prepare_tts_text(payload.text)
+    if not text:
+        raise HTTPException(status_code=400, detail="Text is empty after cleanup")
+    voice = TTS_VOICES[payload.language]
+    try:
+        audio = await _synthesize_mp3(text, voice)
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"TTS synthesis failed: {exc}") from exc
+    return Response(content=audio, media_type="audio/mpeg")
 
 
 @app.post("/api/agent/chat", response_model=AgentChatResponse)

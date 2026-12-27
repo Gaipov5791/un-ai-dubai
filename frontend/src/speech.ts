@@ -17,6 +17,10 @@ type RecognitionLike = {
   onend: (() => void) | null;
 };
 
+let currentAudio: HTMLAudioElement | null = null;
+let currentObjectUrl: string | null = null;
+let speakGeneration = 0;
+
 export function speechSupported(): boolean {
   return Boolean(
     (window as Window & { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown })
@@ -51,10 +55,76 @@ export function startListening(
   return () => recognition.stop();
 }
 
-export function speak(text: string, language: Language): void {
-  if (!window.speechSynthesis) return;
-  window.speechSynthesis.cancel();
+function stopPlayback(): void {
+  if (currentAudio) {
+    currentAudio.pause();
+    currentAudio.removeAttribute("src");
+    currentAudio.load();
+    currentAudio = null;
+  }
+  if (currentObjectUrl) {
+    URL.revokeObjectURL(currentObjectUrl);
+    currentObjectUrl = null;
+  }
+  if (window.speechSynthesis) {
+    window.speechSynthesis.cancel();
+  }
+}
+
+function matchingBrowserVoice(language: Language): SpeechSynthesisVoice | null {
+  if (!window.speechSynthesis) return null;
+  const prefix = language.toLowerCase();
+  return (
+    window.speechSynthesis.getVoices().find((voice) => {
+      const lang = voice.lang.toLowerCase();
+      return lang === prefix || lang.startsWith(`${prefix}-`);
+    }) ?? null
+  );
+}
+
+function fallbackSpeak(text: string, language: Language): void {
+  const voice = matchingBrowserVoice(language);
+  if (!voice || !window.speechSynthesis) return;
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = SPEECH_LANG[language];
+  utterance.voice = voice;
   window.speechSynthesis.speak(utterance);
+}
+
+export function speak(text: string, language: Language): void {
+  const generation = ++speakGeneration;
+  stopPlayback();
+  void (async () => {
+    try {
+      const response = await fetch("/api/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, language }),
+      });
+      if (generation !== speakGeneration) return;
+      if (!response.ok) throw new Error(`TTS failed: ${response.status}`);
+      const blob = await response.blob();
+      if (generation !== speakGeneration) return;
+      const url = URL.createObjectURL(blob);
+      currentObjectUrl = url;
+      const audio = new Audio(url);
+      currentAudio = audio;
+      const cleanup = () => {
+        if (currentObjectUrl === url) {
+          URL.revokeObjectURL(url);
+          currentObjectUrl = null;
+        }
+        if (currentAudio === audio) currentAudio = null;
+      };
+      audio.onended = cleanup;
+      audio.onerror = () => {
+        cleanup();
+        if (generation === speakGeneration) fallbackSpeak(text, language);
+      };
+      await audio.play();
+    } catch {
+      if (generation !== speakGeneration) return;
+      fallbackSpeak(text, language);
+    }
+  })();
 }
