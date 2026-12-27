@@ -28,7 +28,7 @@ def build_agent_card() -> dict:
             {
                 "id": 4,
                 "title": "Tools and integrations",
-                "body": f"Gemini model `{MODEL_NAME}` with function calling. Tools: get_appointment_details, confirm_appointment, get_available_slots, reschedule_appointment, cancel_and_find_waitlist_match, save_pre_visit_brief, escalate_to_human. Browser Web Speech API is optional.",
+                "body": f"Gemini model `{MODEL_NAME}` with function calling. Tools: get_appointment_details, confirm_appointment, get_available_slots, reschedule_appointment, cancel_and_find_waitlist_match, save_pre_visit_brief, escalate_to_human. Optional voice input uses the browser Web Speech API; voice output uses server-side text-to-speech.",
             },
             {
                 "id": 5,
@@ -58,22 +58,22 @@ def build_agent_card() -> dict:
             {
                 "id": 10,
                 "title": "Cost per task",
-                "body": "Each run reports measured tokens and estimated_cost_usd = measured tokens × published API rate. Free-tier billed cost is $0. Guardrail blocks cost $0 because the model is not called.",
+                "body": "Each run reports measured tokens and estimated_cost_usd = measured tokens × published API rate. Free-tier billed cost is $0. Guardrail blocks cost $0 because the model is not called. Average measured cost across 25 test cases: $0.001092 per task.",
             },
             {
                 "id": 11,
                 "title": "Built and planned",
-                "body": "Built: multilingual chat, 4 judge scenarios, waitlist recovery with human approval, English pre-visit brief, red-flag escalation, PII block, execution trace, and a 25-case live eval harness. Planned: public hosting through May 2027, optional WhatsApp after submission.",
+                "body": "Built: multilingual chat, 4 judge scenarios, waitlist recovery with human approval, English pre-visit brief, red-flag escalation, PII block, execution trace, a 25-case live eval harness, and public hosting through May 2027. Planned: optional WhatsApp after submission and real EMR integration.",
             },
             {
                 "id": 12,
                 "title": "Limitations",
-                "body": "Simulated EMR, not a live hospital system. No diagnosis or medication advice. Browser speech quality varies by device and language. Arabic TTS is best-effort. The agent is not fully autonomous.",
+                "body": "Simulated EMR, not a live hospital system. No diagnosis or medication advice. Voice input depends on browser support. Russian voice output relies on an external service and may be delayed or unavailable. The agent is not fully autonomous.",
             },
             {
                 "id": 13,
                 "title": "Links",
-                "body": "Local prototype: http://127.0.0.1:8000 — API docs: http://127.0.0.1:8000/docs. Public championship URL will be added at deploy.",
+                "body": "Live prototype: https://un-ai-dubai.onrender.com — Source code: https://github.com/Gaipov5791/un-ai-dubai",
             },
         ],
     }
