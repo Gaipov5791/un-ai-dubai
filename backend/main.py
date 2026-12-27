@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import asyncio
+import re
+from collections import OrderedDict
 from pathlib import Path
 from typing import Any
 
@@ -43,12 +46,41 @@ TTS_VOICES = {
     "en": "en-US-AriaNeural",
 }
 TTS_MAX_CHARS = 1500
+TTS_CACHE_MAX = 64
+TTS_TIMEOUT_S = 12
+TTS_SPLIT_CHARS = 220
 _TTS_MARKDOWN_CHARS = str.maketrans("", "", "*#`")
+_TTS_SENTENCE_RE = re.compile(r"(?<=[.!?؟۔…])\s+|\n+")
+_tts_cache: OrderedDict[tuple[str, str], bytes] = OrderedDict()
 
 
 def _prepare_tts_text(text: str) -> str:
     cleaned = text.translate(_TTS_MARKDOWN_CHARS).strip()
     return cleaned[:TTS_MAX_CHARS]
+
+
+def _tts_cache_get(voice: str, text: str) -> bytes | None:
+    key = (voice, text)
+    audio = _tts_cache.get(key)
+    if audio is None:
+        return None
+    _tts_cache.move_to_end(key)
+    return audio
+
+
+def _tts_cache_put(voice: str, text: str, audio: bytes) -> None:
+    key = (voice, text)
+    _tts_cache[key] = audio
+    _tts_cache.move_to_end(key)
+    while len(_tts_cache) > TTS_CACHE_MAX:
+        _tts_cache.popitem(last=False)
+
+
+def _split_tts_sentences(text: str) -> list[str]:
+    if len(text) <= TTS_SPLIT_CHARS:
+        return [text]
+    parts = [part.strip() for part in _TTS_SENTENCE_RE.split(text) if part and part.strip()]
+    return parts or [text]
 
 
 async def _synthesize_mp3(text: str, voice: str) -> bytes:
@@ -66,6 +98,31 @@ async def _synthesize_mp3(text: str, voice: str) -> bytes:
         return audio
     finally:
         await connector.close()
+
+
+async def _synthesize_mp3_timed(text: str, voice: str) -> bytes:
+    cached = _tts_cache_get(voice, text)
+    if cached is not None:
+        return cached
+    audio = await asyncio.wait_for(_synthesize_mp3(text, voice), timeout=TTS_TIMEOUT_S)
+    _tts_cache_put(voice, text, audio)
+    return audio
+
+
+async def _synthesize_speech_audio(text: str, voice: str) -> bytes:
+    cached = _tts_cache_get(voice, text)
+    if cached is not None:
+        return cached
+    parts = _split_tts_sentences(text)
+    if len(parts) == 1:
+        audio = await _synthesize_mp3_timed(parts[0], voice)
+    else:
+        chunks = await asyncio.gather(*[_synthesize_mp3_timed(part, voice) for part in parts])
+        audio = b"".join(chunks)
+        if not audio:
+            raise RuntimeError("TTS produced empty audio")
+    _tts_cache_put(voice, text, audio)
+    return audio
 
 
 SCENARIOS = [
@@ -141,7 +198,7 @@ async def synthesize_speech(payload: TtsRequest) -> Response:
         raise HTTPException(status_code=400, detail="Text is empty after cleanup")
     voice = TTS_VOICES[payload.language]
     try:
-        audio = await _synthesize_mp3(text, voice)
+        audio = await _synthesize_speech_audio(text, voice)
     except Exception as exc:
         raise HTTPException(status_code=503, detail=f"TTS synthesis failed: {exc}") from exc
     return Response(content=audio, media_type="audio/mpeg")
