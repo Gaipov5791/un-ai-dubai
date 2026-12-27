@@ -40,6 +40,11 @@ export function PatientChatPane({
   onSpeak,
 }: Props) {
   const rtl = language === "ar";
+  const latestAssistantIndex = messages.findLastIndex((message) => message.role === "assistant");
+  const voiceLoadingText =
+    voiceReplyLanguage === "ru"
+      ? "Preparing Russian voice reply… This may take longer due to the external voice service."
+      : "Preparing voice reply…";
   return (
     <section className="flex h-full min-h-[520px] flex-col rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="border-b border-slate-100 p-4">
@@ -82,31 +87,35 @@ export function PatientChatPane({
           </p>
         )}
         {messages.map((message, index) => (
-          <div
-            key={`${message.role}-${index}`}
-            className={`max-w-[90%] rounded-2xl px-3 py-2 text-sm ${
-              message.role === "user"
-                ? "ml-auto bg-teal-700 text-white"
-                : "bg-slate-100 text-slate-800"
-            }`}
-          >
-            {message.role === "assistant" ? (
-              <div className="flex items-start gap-2">
-                <span className="flex-1">{message.content}</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    unlockAudio();
-                    onSpeak(message.content, message.language);
-                  }}
-                  className="mt-0.5 shrink-0 rounded-md p-1 text-slate-500 hover:bg-white hover:text-teal-700"
-                  aria-label="Play reply audio"
-                >
-                  <Volume2 size={16} />
-                </button>
-              </div>
-            ) : (
-              message.content
+          <div key={`${message.role}-${index}`}>
+            <div
+              className={`max-w-[90%] rounded-2xl px-3 py-2 text-sm ${
+                message.role === "user"
+                  ? "ml-auto bg-teal-700 text-white"
+                  : "bg-slate-100 text-slate-800"
+              }`}
+            >
+              {message.role === "assistant" ? (
+                <div className="flex items-start gap-2">
+                  <span className="flex-1">{message.content}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      unlockAudio();
+                      onSpeak(message.content, message.language);
+                    }}
+                    className="mt-0.5 shrink-0 rounded-md p-1 text-slate-500 hover:bg-white hover:text-teal-700"
+                    aria-label="Play reply audio"
+                  >
+                    <Volume2 size={16} />
+                  </button>
+                </div>
+              ) : (
+                message.content
+              )}
+            </div>
+            {voiceStatus === "loading" && index === latestAssistantIndex && (
+              <p className="mt-1 text-xs text-slate-500">{voiceLoadingText}</p>
             )}
           </div>
         ))}
@@ -117,20 +126,11 @@ export function PatientChatPane({
         )}
       </div>
       <div className="border-t border-slate-100 p-3">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex items-center gap-2">
-              <input type="checkbox" checked={voiceEnabled} onChange={onToggleVoice} />
-              Voice / TTS
-            </label>
-            {voiceStatus === "loading" && (
-              <span>
-                {voiceReplyLanguage === "ru"
-                  ? "Preparing Russian voice reply… This may take longer due to the external voice service."
-                  : "Preparing voice reply…"}
-              </span>
-            )}
-          </div>
+        <div className="mb-2 flex items-center justify-between text-xs text-slate-500">
+          <label className="inline-flex items-center gap-2">
+            <input type="checkbox" checked={voiceEnabled} onChange={onToggleVoice} />
+            Voice / TTS
+          </label>
           {listening && <span>Listening…</span>}
         </div>
         <div className="flex gap-2">
