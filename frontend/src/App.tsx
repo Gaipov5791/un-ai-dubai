@@ -8,7 +8,7 @@ import { JudgeScenarioBar } from "./components/JudgeScenarioBar";
 import { PatientChatPane } from "./components/PatientChatPane";
 import { PreVisitBriefCard } from "./components/PreVisitBriefCard";
 import { ScheduleWaitlist } from "./components/ScheduleWaitlist";
-import { speak, speechSupported, startListening, unlockAudio } from "./speech";
+import { speak, speechSupported, startListening, unlockAudio, type VoicePlaybackStatus } from "./speech";
 import type {
   AgentCard,
   Appointment,
@@ -39,10 +39,17 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [voiceEnabled, setVoiceEnabled] = useState(false);
+  const [voiceStatus, setVoiceStatus] = useState<VoicePlaybackStatus>("idle");
+  const [voiceReplyLanguage, setVoiceReplyLanguage] = useState<Language>("ar");
   const [listening, setListening] = useState(false);
   const [evalResults, setEvalResults] = useState<EvalResults | null>(null);
   const [agentCard, setAgentCard] = useState<AgentCard | null>(null);
   const speechAvailable = useMemo(() => speechSupported(), []);
+
+  function playReply(text: string, replyLanguage: Language, onError?: (message: string) => void) {
+    setVoiceReplyLanguage(replyLanguage);
+    speak(text, replyLanguage, onError, setVoiceStatus);
+  }
 
   const appointment: Appointment | null =
     snapshot?.appointments.find((item) => item.id === appointmentId) ??
@@ -88,7 +95,7 @@ export default function App() {
       ]);
       setTrace(response.trace);
       if (voiceEnabled) {
-        speak(response.reply, response.language, (message) => setError(message));
+        playReply(response.reply, response.language, (message) => setError(message));
       }
       await refreshSnapshot();
     } catch (err) {
@@ -241,6 +248,8 @@ export default function App() {
               busy={busy}
               listening={listening}
               voiceEnabled={voiceEnabled}
+              voiceStatus={voiceStatus}
+              voiceReplyLanguage={voiceReplyLanguage}
               speechAvailable={speechAvailable}
               onLanguage={setLanguage}
               onInput={setInput}
@@ -253,7 +262,7 @@ export default function App() {
                 setVoiceEnabled((value) => !value);
               }}
               onMic={onMic}
-              onSpeak={(text, lang) => speak(text, lang)}
+              onSpeak={(text, lang) => playReply(text, lang)}
             />
             <div className="space-y-4">
               <ExecutionTracePane trace={trace} busy={busy} />

@@ -1,5 +1,5 @@
 import { Mic, Send, Volume2 } from "lucide-react";
-import { unlockAudio } from "../speech";
+import { unlockAudio, type VoicePlaybackStatus } from "../speech";
 import type { Appointment, ChatMessage, Language } from "../types";
 
 type Props = {
@@ -10,6 +10,8 @@ type Props = {
   busy: boolean;
   listening: boolean;
   voiceEnabled: boolean;
+  voiceStatus: VoicePlaybackStatus;
+  voiceReplyLanguage: Language;
   speechAvailable: boolean;
   onLanguage: (language: Language) => void;
   onInput: (value: string) => void;
@@ -27,6 +29,8 @@ export function PatientChatPane({
   busy,
   listening,
   voiceEnabled,
+  voiceStatus,
+  voiceReplyLanguage,
   speechAvailable,
   onLanguage,
   onInput,
@@ -113,11 +117,20 @@ export function PatientChatPane({
         )}
       </div>
       <div className="border-t border-slate-100 p-3">
-        <div className="mb-2 flex items-center justify-between text-xs text-slate-500">
-          <label className="inline-flex items-center gap-2">
-            <input type="checkbox" checked={voiceEnabled} onChange={onToggleVoice} />
-            Voice / TTS
-          </label>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex items-center gap-2">
+              <input type="checkbox" checked={voiceEnabled} onChange={onToggleVoice} />
+              Voice / TTS
+            </label>
+            {voiceStatus === "loading" && (
+              <span>
+                {voiceReplyLanguage === "ru"
+                  ? "Preparing Russian voice reply… This may take longer due to the external voice service."
+                  : "Preparing voice reply…"}
+              </span>
+            )}
+          </div>
           {listening && <span>Listening…</span>}
         </div>
         <div className="flex gap-2">

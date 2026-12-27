@@ -104,9 +104,21 @@ function fallbackSpeak(text: string, language: Language): void {
   window.speechSynthesis.speak(utterance);
 }
 
-export function speak(text: string, language: Language, onError?: (message: string) => void): void {
+export type VoicePlaybackStatus = "loading" | "idle";
+
+export function speak(
+  text: string,
+  language: Language,
+  onError?: (message: string) => void,
+  onStatus?: (status: VoicePlaybackStatus) => void,
+): void {
   const generation = ++speakGeneration;
   stopPlayback();
+  if (generation > 1) onStatus?.("idle");
+  onStatus?.("loading");
+  const reportIdle = () => {
+    if (generation === speakGeneration) onStatus?.("idle");
+  };
   void (async () => {
     let response: Response;
     try {
@@ -118,11 +130,13 @@ export function speak(text: string, language: Language, onError?: (message: stri
     } catch {
       if (generation !== speakGeneration) return;
       fallbackSpeak(text, language);
+      reportIdle();
       return;
     }
     if (generation !== speakGeneration) return;
     if (!response.ok) {
       fallbackSpeak(text, language);
+      reportIdle();
       return;
     }
     try {
@@ -140,8 +154,10 @@ export function speak(text: string, language: Language, onError?: (message: stri
       sharedAudio.onended = cleanup;
       sharedAudio.onerror = cleanup;
       await sharedAudio.play();
+      reportIdle();
     } catch {
       if (generation !== speakGeneration) return;
+      reportIdle();
       onError?.(PLAYBACK_BLOCKED_MESSAGE);
     }
   })();

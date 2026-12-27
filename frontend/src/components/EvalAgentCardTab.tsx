@@ -132,6 +132,10 @@ export function EvalAgentCardTab({ results, card }: Props) {
           <li>No real EMR or WhatsApp integration yet.</li>
           <li>Voice input depends on browser support.</li>
           <li>The agent does not give medical advice.</li>
+          <li>
+            Russian voice output relies on an external text-to-speech service and may be delayed or
+            temporarily unavailable. The agent's text reply is not affected.
+          </li>
         </ul>
       </section>
     </div>
