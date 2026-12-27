@@ -237,7 +237,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-5">
+      <main className="mx-auto min-w-0 max-w-7xl px-4 py-5">
         {tab === "workspace" && (
           <div className="grid gap-4 lg:grid-cols-2">
             <PatientChatPane

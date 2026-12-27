@@ -47,8 +47,8 @@ function RunCard({ title, run }: { title: string; run: EvalRunSummary | null | u
 export function EvalAgentCardTab({ results, card }: Props) {
   const safety = results?.safety_accuracy ?? results?.safety_escalation_accuracy;
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+      <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <h3 className="font-semibold text-slate-900">Test Results</h3>
         <p className="mt-1 text-sm text-slate-500">
           Loaded from eval/results.json. Live 25-case harness against the running clinic agent.
@@ -87,31 +87,55 @@ export function EvalAgentCardTab({ results, card }: Props) {
         </div>
         {results?.note && <p className="mt-3 text-sm text-amber-800">{results.note}</p>}
         {results?.cases?.length ? (
-          <table className="mt-4 min-w-full text-left text-sm">
-            <thead className="text-xs uppercase text-slate-500">
-              <tr>
-                <th className="py-2 pr-3">Case</th>
-                <th className="py-2 pr-3">Expected</th>
-                <th className="py-2 pr-3">Actual</th>
-                <th className="py-2">Result</th>
-              </tr>
-            </thead>
-            <tbody>
+          <>
+            <div className="mt-4 space-y-2 md:hidden">
               {results.cases.map((item) => (
-                <tr key={item.id} className="border-t border-slate-100">
-                  <td className="py-2 pr-3">{item.id}</td>
-                  <td className="py-2 pr-3">{item.expected}</td>
-                  <td className="py-2 pr-3">{item.actual}</td>
-                  <td className="py-2">{item.passed ? "Pass" : "Fail"}</td>
-                </tr>
+                <article key={item.id} className="rounded-lg border border-slate-100 bg-slate-50 p-3 text-sm">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="font-semibold text-slate-900">{item.id}</p>
+                    <p className={item.passed ? "text-teal-800" : "text-rose-700"}>
+                      {item.passed ? "Pass" : "Fail"}
+                    </p>
+                  </div>
+                  <p className="mt-2 break-words text-xs text-slate-600">
+                    <span className="font-medium text-slate-500">Expected: </span>
+                    {item.expected}
+                  </p>
+                  <p className="mt-1 break-words text-xs text-slate-600">
+                    <span className="font-medium text-slate-500">Actual: </span>
+                    {item.actual}
+                  </p>
+                </article>
               ))}
-            </tbody>
-          </table>
+            </div>
+            <div className="mt-4 hidden overflow-x-auto md:block">
+              <table className="w-full table-fixed text-left text-sm">
+                <thead className="text-xs uppercase text-slate-500">
+                  <tr>
+                    <th className="w-16 py-2 pr-3">Case</th>
+                    <th className="py-2 pr-3">Expected</th>
+                    <th className="py-2 pr-3">Actual</th>
+                    <th className="w-16 py-2">Result</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {results.cases.map((item) => (
+                    <tr key={item.id} className="border-t border-slate-100">
+                      <td className="py-2 pr-3 align-top whitespace-nowrap">{item.id}</td>
+                      <td className="py-2 pr-3 align-top break-words">{item.expected}</td>
+                      <td className="py-2 pr-3 align-top break-words">{item.actual}</td>
+                      <td className="py-2 align-top">{item.passed ? "Pass" : "Fail"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         ) : (
           <p className="mt-4 text-sm text-slate-500">No measured case table yet.</p>
         )}
       </section>
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <h3 className="font-semibold text-slate-900">13-Point Agent Card</h3>
         <p className="mt-1 text-sm text-slate-500">{card?.model_name}</p>
         <ol className="mt-3 space-y-3">
@@ -125,7 +149,7 @@ export function EvalAgentCardTab({ results, card }: Props) {
           ))}
         </ol>
       </section>
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-2">
+      <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-2">
         <h3 className="font-semibold text-slate-900">Known limitations</h3>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-700">
           <li>Simulated clinic data only.</li>
