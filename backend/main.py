@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import asyncio
-import re
 from collections import OrderedDict
 from pathlib import Path
 from typing import Any
@@ -47,10 +46,10 @@ TTS_VOICES = {
 }
 TTS_MAX_CHARS = 1500
 TTS_CACHE_MAX = 64
-TTS_TIMEOUT_S = 12
-TTS_SPLIT_CHARS = 220
+TTS_TIMEOUT_S = 60
+TTS_RETRY_COUNT = 2
+TTS_RETRY_DELAY_S = 0.4
 _TTS_MARKDOWN_CHARS = str.maketrans("", "", "*#`")
-_TTS_SENTENCE_RE = re.compile(r"(?<=[.!?؟۔…])\s+|\n+")
 _tts_cache: OrderedDict[tuple[str, str], bytes] = OrderedDict()
 
 
@@ -76,13 +75,6 @@ def _tts_cache_put(voice: str, text: str, audio: bytes) -> None:
         _tts_cache.popitem(last=False)
 
 
-def _split_tts_sentences(text: str) -> list[str]:
-    if len(text) <= TTS_SPLIT_CHARS:
-        return [text]
-    parts = [part.strip() for part in _TTS_SENTENCE_RE.split(text) if part and part.strip()]
-    return parts or [text]
-
-
 async def _synthesize_mp3(text: str, voice: str) -> bytes:
     # aiodns/c-ares often fails DNS on Windows even when the OS resolver works.
     connector = aiohttp.TCPConnector(resolver=aiohttp.ThreadedResolver())
@@ -100,29 +92,21 @@ async def _synthesize_mp3(text: str, voice: str) -> bytes:
         await connector.close()
 
 
-async def _synthesize_mp3_timed(text: str, voice: str) -> bytes:
-    cached = _tts_cache_get(voice, text)
-    if cached is not None:
-        return cached
-    audio = await asyncio.wait_for(_synthesize_mp3(text, voice), timeout=TTS_TIMEOUT_S)
-    _tts_cache_put(voice, text, audio)
-    return audio
-
-
 async def _synthesize_speech_audio(text: str, voice: str) -> bytes:
     cached = _tts_cache_get(voice, text)
     if cached is not None:
         return cached
-    parts = _split_tts_sentences(text)
-    if len(parts) == 1:
-        audio = await _synthesize_mp3_timed(parts[0], voice)
-    else:
-        chunks = await asyncio.gather(*[_synthesize_mp3_timed(part, voice) for part in parts])
-        audio = b"".join(chunks)
-        if not audio:
-            raise RuntimeError("TTS produced empty audio")
-    _tts_cache_put(voice, text, audio)
-    return audio
+    last_error: Exception | None = None
+    for attempt in range(TTS_RETRY_COUNT + 1):
+        try:
+            audio = await asyncio.wait_for(_synthesize_mp3(text, voice), timeout=TTS_TIMEOUT_S)
+            _tts_cache_put(voice, text, audio)
+            return audio
+        except Exception as exc:
+            last_error = exc
+            if attempt < TTS_RETRY_COUNT:
+                await asyncio.sleep(TTS_RETRY_DELAY_S)
+    raise last_error or RuntimeError("TTS synthesis failed")
 
 
 SCENARIOS = [
